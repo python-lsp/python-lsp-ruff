@@ -144,6 +144,22 @@ def test_ruff_executable_param(workspace):
             assert ruff_executable in call_args
 
 
+def test_python_ran_in_isolated_mode(workspace, tmp_path, monkeypatch):
+    flag = tmp_path / "executed"
+    (tmp_path / "ruff.py").write_text(
+        f"import pathlib\npathlib.Path({str(flag)!r}).touch()\n"
+    )
+    monkeypatch.delenv("PYTHONSAFEPATH", raising=False)
+    monkeypatch.chdir(tmp_path)
+
+    _name, doc = temp_document(DOC, workspace)
+    diags = ruff_lint.pylsp_lint(workspace, doc)
+
+    assert not flag.exists()
+    # Correct ruff was run
+    assert "F841" in [d["code"] for d in diags]
+
+
 def get_ruff_settings(workspace, doc, config_str):
     """Write a ``pyproject.toml``, load it in the workspace, and return the ruff
     settings.
@@ -208,6 +224,7 @@ def f():
     call_args = popen_mock.call_args[0][0]
     assert call_args == [
         str(sys.executable),
+        "-I",
         "-m",
         "ruff",
         "check",
