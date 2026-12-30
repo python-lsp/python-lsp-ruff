@@ -509,7 +509,7 @@ def find_executable(executable) -> List[str]:
     # try the python module
     if cmd is None:
         if importlib.util.find_spec("ruff") is not None:
-            cmd = [sys.executable.replace("pythonw", "python"), "-m", "ruff"]
+            cmd = [sys.executable.replace("pythonw", "python"), "-I", "-m", "ruff"]
 
     # try system's ruff executable
     if cmd is None:
